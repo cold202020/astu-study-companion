@@ -1,0 +1,30 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Node / Vite frontend
+node_modules/
+dist/
+.vite/
+
+# Local PDFs, vector stores & user workspaces
+data/
+storage/
+workspaces/
+*.pdf
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+# Local AI assistant files
+.claude/
+CLAUDE.md
