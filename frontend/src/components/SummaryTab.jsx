@@ -2,7 +2,18 @@ import { useState } from "react";
 import { generateSummary } from "../api";
 import MathText from "./MathText";
 
-export default function SummaryTab({ selectedDoc }) {
+export default function SummaryTab({
+  documents = [],
+  selectedDoc,
+  onSelectDoc,
+}) {
+  const docNames = documents.map((doc) =>
+    typeof doc === "string" ? doc : doc.file_name
+  );
+  const activeDoc =
+    selectedDoc && docNames.includes(selectedDoc)
+      ? selectedDoc
+      : docNames[0] || "";
   const [detailLevel, setDetailLevel] = useState("detailed");
   const [topic, setTopic] = useState("");
   const [summary, setSummary] = useState(null);
@@ -11,14 +22,14 @@ export default function SummaryTab({ selectedDoc }) {
 
   async function handleGenerate(event) {
     event.preventDefault();
-    if (!selectedDoc || loading) return;
+    if (!activeDoc || loading) return;
 
     setLoading(true);
     setError("");
 
     try {
       const data = await generateSummary({
-        fileName: selectedDoc,
+        fileName: activeDoc,
         detailLevel,
         topic,
       });
@@ -35,10 +46,33 @@ export default function SummaryTab({ selectedDoc }) {
       <div className="panel-header">
         <div>
           <h2>Study Guide &amp; Formulas</h2>
-          <p className="muted">
-            Active PDF: <strong>{selectedDoc || "None selected"}</strong>
-          </p>
         </div>
+      </div>
+
+      <div className="active-doc-bar">
+        <span className="active-doc-label">Active PDF</span>
+        {docNames.length === 0 ? (
+          <span className="active-doc-empty">
+            No lecture PDF uploaded yet — attach one in Chat.
+          </span>
+        ) : docNames.length === 1 ? (
+          <span className="active-doc-name" title={activeDoc}>
+            {activeDoc}
+          </span>
+        ) : (
+          <select
+            className="active-doc-select"
+            value={activeDoc}
+            onChange={(event) => onSelectDoc(event.target.value)}
+            aria-label="Select lecture PDF"
+          >
+            {docNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       <form className="controls" onSubmit={handleGenerate}>
@@ -66,7 +100,7 @@ export default function SummaryTab({ selectedDoc }) {
         <button
           type="submit"
           className="primary-btn"
-          disabled={!selectedDoc || loading}
+          disabled={!activeDoc || loading}
         >
           {loading ? "Summarizing..." : "Generate Summary"}
         </button>

@@ -173,27 +173,6 @@ class SummaryRequest(BaseModel):
     topic: Optional[str] = None
 
 
-def get_workspace_engine(
-    workspace_id: str,
-    session_id: str,
-    file_name: Optional[str] = None,
-) -> BaseChatEngine:
-    index = get_workspace_index(workspace_id)
-    if index is None:
-        raise HTTPException(
-            status_code=400,
-            detail="No lecture PDFs indexed yet. Upload a PDF via /upload first.",
-        )
-    key = (workspace_id, session_id, file_name)
-    if key not in chat_sessions:
-        chat_sessions[key] = create_chat_engine(
-            index,
-            similarity_top_k=5 if file_name else 8,
-            file_name=file_name,
-        )
-    return chat_sessions[key]
-
-
 @app.get("/documents")
 def list_documents(workspace_id: str = Depends(get_workspace_id)):
     """List only this workspace's uploaded lecture PDFs."""

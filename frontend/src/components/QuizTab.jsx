@@ -2,7 +2,18 @@ import { useState } from "react";
 import { generateQuiz } from "../api";
 const LETTERS = ["A", "B", "C", "D"];
 
-export default function QuizTab({ selectedDoc }) {
+export default function QuizTab({
+  documents = [],
+  selectedDoc,
+  onSelectDoc,
+}) {
+  const docNames = documents.map((doc) =>
+    typeof doc === "string" ? doc : doc.file_name
+  );
+  const activeDoc =
+    selectedDoc && docNames.includes(selectedDoc)
+      ? selectedDoc
+      : docNames[0] || "";
   const [numQuestions, setNumQuestions] = useState(5);
   const [difficulty, setDifficulty] = useState("medium");
   const [topic, setTopic] = useState("");
@@ -13,7 +24,7 @@ export default function QuizTab({ selectedDoc }) {
 
   async function handleGenerate(event) {
     event.preventDefault();
-    if (!selectedDoc || loading) return;
+    if (!activeDoc || loading) return;
 
     setLoading(true);
     setError("");
@@ -21,7 +32,7 @@ export default function QuizTab({ selectedDoc }) {
 
     try {
       const data = await generateQuiz({
-        fileName: selectedDoc,
+        fileName: activeDoc,
         numQuestions,
         difficulty,
         topic,
@@ -50,14 +61,37 @@ export default function QuizTab({ selectedDoc }) {
       <div className="panel-header">
         <div>
           <h2>Practice Quiz</h2>
-          <p className="muted">
-            Active PDF: <strong>{selectedDoc || "None selected"}</strong>
-          </p>
         </div>
         {total > 0 && (
           <div className="score-badge">
             Score: {correctCount} / {total} ({answeredCount} answered)
           </div>
+        )}
+      </div>
+
+      <div className="active-doc-bar">
+        <span className="active-doc-label">Active PDF</span>
+        {docNames.length === 0 ? (
+          <span className="active-doc-empty">
+            No lecture PDF uploaded yet — attach one in Chat.
+          </span>
+        ) : docNames.length === 1 ? (
+          <span className="active-doc-name" title={activeDoc}>
+            {activeDoc}
+          </span>
+        ) : (
+          <select
+            className="active-doc-select"
+            value={activeDoc}
+            onChange={(event) => onSelectDoc(event.target.value)}
+            aria-label="Select lecture PDF"
+          >
+            {docNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
         )}
       </div>
 
@@ -98,7 +132,7 @@ export default function QuizTab({ selectedDoc }) {
         <button
           type="submit"
           className="primary-btn"
-          disabled={!selectedDoc || loading}
+          disabled={!activeDoc || loading}
         >
           {loading ? "Generating..." : "Generate Quiz"}
         </button>

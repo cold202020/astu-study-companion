@@ -128,32 +128,6 @@
   padding-right: 4px;
 }
 
-.drawer-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.drawer-section-header .drawer-label {
-  margin-bottom: 0;
-}
-
-.drawer-new-btn {
-  padding: 2px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: inherit;
-  font-size: 0.94rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.drawer-new-btn:hover {
-  background: color-mix(in srgb, currentColor 8%, transparent);
-}
-
 .drawer-label {
   font-size: 0.72rem;
   letter-spacing: 0.08em;
@@ -386,6 +360,52 @@
 .secondary-btn:hover {
   color: var(--text-main);
   border-color: var(--border-strong);
+}
+
+.active-doc-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  font-size: 0.86rem;
+}
+
+.active-doc-label {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.active-doc-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.active-doc-empty {
+  color: var(--text-muted);
+}
+
+.active-doc-select {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font: inherit;
+  cursor: pointer;
 }
 
 /* ---------- Chat View ---------- */
@@ -880,7 +900,6 @@ th {
   font-size: 1.05em;
 }
 
-.math-tight p,
 .when-to-use p,
 .bullet-list li p {
   margin: 0;

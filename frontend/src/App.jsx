@@ -7,7 +7,6 @@ import "./App.css";
 import "katex/dist/katex.min.css";
 import MenuDrawer from "./components/MenuDrawer";
 
-
 const CHATS_STORAGE_KEY = "astu_study_chats_v1";
 
 function createChatId() {
@@ -22,9 +21,50 @@ function loadSavedChats() {
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return [];
+    return parsed.filter(hasRealContent);
   }
 }
+const GREETING_ONLY_RE =
+  /^(hi+|hey+|hello+|yo+|sup|greetings|good\s*(morning|afternoon|evening)|thanks?|thank\s*you|thx|ok(ay)?|cool|bye+|goodbye|see\s*ya|cya|salem|selam)[!.,?\s]*$/i;
+
+function deriveChatTitle(messages) {
+  const userMessages = messages.filter((m) => m.role === "user");
+
+  // 1. Prefer the first meaningful (non-greeting) question
+  const meaningful = userMessages.find((m) => {
+    const text = (m.text || "").trim();
+    return text.length > 0 && !GREETING_ONLY_RE.test(text);
+  });
+
+  if (meaningful) {
+    const clean = meaningful.text.trim();
+    return clean.length > 42 ? `${clean.slice(0, 42)}…` : clean;
+  }
+
+  // 2. If the student uploaded a PDF without a question yet, use the file name
+  const withAttachment = userMessages.find((m) => m.attachment);
+  if (withAttachment) {
+    const name = withAttachment.attachment.replace(/\.pdf$/i, "");
+    return name.length > 42 ? `${name.slice(0, 42)}…` : name;
+  }
+
+  // 3. Only greetings so far — hold off until a real question arrives
+  return "New Chat";
+}
+function hasRealContent(chat) {
+  return (chat?.messages || []).some((m) => {
+    if (m.role !== "user") return false;
+    const text = (m.text || "").trim();
+    return Boolean(m.attachment) || (text.length > 0 && !GREETING_ONLY_RE.test(text));
+  });
+}
+function resolveSelectedDoc(currentDoc, documents, preferFile) {
+  if (preferFile && documents.includes(preferFile)) return preferFile;
+  if (documents.length === 0) return "";
+  if (!currentDoc || !documents.includes(currentDoc)) return documents[0];
+  return currentDoc;
+}
+
 export default function App() {
   const [documents, setDocuments] = useState([]);
   const [selectedDoc, setSelectedDoc] = useState("");
@@ -40,12 +80,15 @@ export default function App() {
   });
   const [chats, setChats] = useState(loadSavedChats);
   const [activeChatId, setActiveChatId] = useState(
-    () => loadSavedChats()[0]?.id || createChatId()
-  );
+    () => createChatId());
+  const historyChats = chats.filter(hasRealContent);
 
   useEffect(() => {
     try {
-      localStorage.setItem(CHATS_STORAGE_KEY, JSON.stringify(chats));
+      localStorage.setItem(
+        CHATS_STORAGE_KEY,
+        JSON.stringify(chats.filter(hasRealContent))
+      );
     } catch {
       // Ignore storage quota errors
     }
@@ -65,15 +108,9 @@ export default function App() {
         return prev.filter((c) => c.id !== chatId);
       }
 
-      const firstUser = nextMessages.find((m) => m.role === "user");
-      const autoTitle = firstUser
-        ? firstUser.text.slice(0, 42) +
-          (firstUser.text.length > 42 ? "…" : "")
-        : "Untitled Chat";
-
       const updatedChat = {
         id: chatId,
-        title: existing?.title || autoTitle,
+        title: deriveChatTitle(nextMessages),
         messages: nextMessages,
         updatedAt: Date.now(),
       };
@@ -108,21 +145,19 @@ export default function App() {
 
   async function refreshDocuments(preferFile = null) {
     try {
-      setLoadError("");
       const data = await fetchDocuments();
       const list = data.documents || [];
+      setLoadError("");
       setDocuments(list);
-      if (preferFile && list.includes(preferFile)) {
-        setSelectedDoc(preferFile);
-      } else if (list.length === 0) {
-        setSelectedDoc("");
-      } else if (!selectedDoc || !list.includes(selectedDoc)) {
-        setSelectedDoc(list[0]);
-      }
+      setSelectedDoc((currentDoc) =>
+        resolveSelectedDoc(currentDoc, list, preferFile)
+      );
+      return list;
     } catch (err) {
       setLoadError(
         `Cannot reach FastAPI backend at http://127.0.0.1:8000 (${err.message})`
       );
+      return null;
     }
   }
 
@@ -141,7 +176,28 @@ export default function App() {
   }
 
   useEffect(() => {
-    refreshDocuments();
+    let active = true;
+
+    fetchDocuments()
+      .then((data) => {
+        if (!active) return;
+        const list = data.documents || [];
+        setLoadError("");
+        setDocuments(list);
+        setSelectedDoc((currentDoc) =>
+          resolveSelectedDoc(currentDoc, list, null)
+        );
+      })
+      .catch((err) => {
+        if (!active) return;
+        setLoadError(
+          `Cannot reach FastAPI backend at http://127.0.0.1:8000 (${err.message})`
+        );
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   function toggleTheme() {
@@ -185,10 +241,9 @@ export default function App() {
         selectedDoc={selectedDoc}
         onSelectDoc={setSelectedDoc}
         onDeleteDoc={handleDeleteDoc}
-        chats={chats}
+        chats={historyChats}
         activeChatId={activeChatId}
         onSelectChat={handleSelectChat}
-        onNewChat={handleNewChat}
         onDeleteChat={handleDeleteChat}
         theme={theme}
         onToggleTheme={toggleTheme}
@@ -212,11 +267,19 @@ export default function App() {
         </div>
 
         <div className="tab-pane" hidden={activeTab !== "quiz"}>
-          <QuizTab selectedDoc={selectedDoc} />
+          <QuizTab
+           documents={documents}
+           selectedDoc={selectedDoc}
+           onSelectDoc={setSelectedDoc}
+          />
         </div>
 
         <div className="tab-pane" hidden={activeTab !== "summary"}>
-          <SummaryTab selectedDoc={selectedDoc} />
+          <SummaryTab
+           documents={documents}
+           selectedDoc={selectedDoc}
+           onSelectDoc={setSelectedDoc} 
+          />
         </div>
       </main>
     </div>

@@ -50,19 +50,3 @@ if __name__ == "__main__":
     test_nodes = load_and_chunk_documents()
     if test_nodes:
         print(f"Sample node preview: {test_nodes[0].text[:150].strip()}...")
-def load_and_chunk_file(
-    file_path: str | Path,
-    chunk_size: int = 512,
-    chunk_overlap: int = 50,
-):
-    """Load and chunk a single uploaded PDF file."""
-    path = Path(file_path)
-    if not path.is_file():
-        raise FileNotFoundError(f"File not found: {path}")
-
-    documents = SimpleDirectoryReader(input_files=[str(path)]).load_data()
-    splitter = SentenceSplitter(
-        chunk_size=chunk_size,
-        chunk_overlap=chunk_overlap,
-    )
-    return splitter.get_nodes_from_documents(documents)

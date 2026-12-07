@@ -12,7 +12,6 @@ export default function MenuDrawer({
   chats = [],
   activeChatId,
   onSelectChat,
-  onNewChat,
   onDeleteChat,
   theme,
   onToggleTheme,
@@ -44,11 +43,6 @@ export default function MenuDrawer({
 
   function handleChatClick(chatId) {
     onSelectChat(chatId);
-    onClose();
-  }
-
-  function handleNewChatClick() {
-    onNewChat();
     onClose();
   }
 
@@ -160,20 +154,9 @@ export default function MenuDrawer({
 
           {/* Chat History (below Lecture PDFs) */}
           <div className="drawer-section">
-            <div className="drawer-section-header">
-              <span className="drawer-label">
-                CHAT HISTORY ({chats.length})
-              </span>
-              <button
-                type="button"
-                className="drawer-new-btn"
-                onClick={handleNewChatClick}
-                title="Start a new chat"
-              >
-                + New Chat
-              </button>
+            <div className="drawer-label">
+              CHAT HISTORY ({chats.length})
             </div>
-
             {chats.length === 0 ? (
               <p className="drawer-empty">No chat history yet.</p>
             ) : (

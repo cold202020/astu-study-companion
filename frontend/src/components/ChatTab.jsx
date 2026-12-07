@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { sendChat, uploadPdf } from "../api";
 import MathText from "./MathText";
 
-
+const GREETING_RE = /^(hi+|hey+|hello+|yo+|sup|greetings|good\s*(morning|afternoon|evening)|selam|salem)[!.,?\s]*$/i;
 export default function ChatTab({
   chatId,
   messages = [],
@@ -39,19 +39,11 @@ export default function ChatTab({
   }, [messages, loading]);
 
   useEffect(() => {
-    if (hasDocuments) setHasUploadedDocument(false);
-  }, [hasDocuments]);
-
-  useEffect(() => {
-    if (!chatAvailable) {
-      setUploadStatus("");
-      return;
-    }
     if (!uploadStatus || uploading) return;
 
     const timer = setTimeout(() => setUploadStatus(""), 4000);
     return () => clearTimeout(timer);
-  }, [uploadStatus, uploading, chatAvailable]);
+  }, [uploadStatus, uploading]);
 
   function handleFileChange(event) {
     const file = event.target.files?.[0];
@@ -85,14 +77,34 @@ export default function ChatTab({
     const trimmed = question.trim();
 
     if (busy) return;
-    if (!pendingFile && !chatAvailable) {
-      setError("Attach a lecture PDF with the + button first.");
-      return;
-    }
     if (!pendingFile && !trimmed) return;
 
-    setError("");
     let uploadedFileName = null;
+
+    if (!pendingFile && !hasDocuments) {
+      const replyText = GREETING_RE.test(trimmed)
+        ? "Hi! I'm ASTU Study Companion. Click the + button below to attach a lecture PDF, and I can answer questions, explain concepts, or build quizzes and summaries from your notes."
+        : "I don't have any lecture PDFs loaded yet. Click the + button below to attach your lecture notes, and I'll answer your question right away.";
+
+      setError("");
+      setQuestion("");
+      onUpdateMessages(chatId, (prev) => [
+        ...prev,
+        { role: "user", text: trimmed },
+      ]);
+
+      setLoading(true);
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 550));
+        onUpdateMessages(chatId, (prev) => [
+          ...prev,
+          { role: "assistant", text: replyText, sources: [] },
+        ]);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     if (pendingFile) {
       const fileToUpload = pendingFile;
@@ -102,12 +114,12 @@ export default function ChatTab({
       try {
         const result = await uploadPdf(fileToUpload);
         uploadedFileName = result.file_name;
-        setHasUploadedDocument(true);
         setPendingFile(null);
         setUploadStatus(
           `Added "${result.file_name}" (${result.chunks_added} chunks)`
         );
-        await onUploadSuccess(result.file_name);
+        const refreshedDocuments = await onUploadSuccess(result.file_name);
+        setHasUploadedDocument(!refreshedDocuments?.length);
       } catch (err) {
         setUploadStatus("");
         setError(err.message);
@@ -180,9 +192,15 @@ export default function ChatTab({
             </button>
           </div>
 
-          <button type="button" className="secondary-btn" onClick={handleReset}>
-            Reset Chat
-          </button>
+          <button
+  type="button"
+  className="secondary-btn"
+  onClick={handleReset}
+  disabled={messages.length === 0 && !pendingFile}
+  title="Save current conversation and start a new chat"
+>
+  + New Chat
+</button>
         </div>
       </div>
 
