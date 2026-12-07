@@ -17,6 +17,7 @@ from app.rag_engine import (
     SummaryResult,
     configure_embedding_model,
     create_chat_engine,
+    create_general_chat_engine,
     generate_quiz,
     generate_summary,
     get_or_create_index,
@@ -261,26 +262,24 @@ def chat_endpoint(
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
     index = get_workspace_index(workspace_id)
-    if index is None:
-        raise HTTPException(
-            status_code=400,
-            detail="No PDFs uploaded in this workspace yet.",
-        )
 
     if req.file_name is not None:
         pdf_dir, _ = get_workspace_dirs(workspace_id)
         require_workspace_pdf(pdf_dir, req.file_name)
 
     session_key = (workspace_id, req.session_id, req.file_name)
-    if session_key not in chat_sessions:
-        chat_sessions[session_key] = create_chat_engine(
-            index,
-            similarity_top_k=5 if req.file_name else 8,
-            file_name=req.file_name,
-        )
-
-    chat_engine = chat_sessions[session_key]
     try:
+        if session_key not in chat_sessions:
+            if index is None:
+                chat_sessions[session_key] = create_general_chat_engine()
+            else:
+                chat_sessions[session_key] = create_chat_engine(
+                    index,
+                    similarity_top_k=5 if req.file_name else 8,
+                    file_name=req.file_name,
+                )
+
+        chat_engine = chat_sessions[session_key]
         response = chat_engine.chat(question)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"LLM error: {exc}")

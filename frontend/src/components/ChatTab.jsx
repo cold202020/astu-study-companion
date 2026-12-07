@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { sendChat, uploadPdf } from "../api";
 import MathText from "./MathText";
 
-const GREETING_RE = /^(hi+|hey+|hello+|yo+|sup|greetings|good\s*(morning|afternoon|evening)|selam|salem)[!.,?\s]*$/i;
 export default function ChatTab({
   chatId,
   messages = [],
@@ -81,31 +80,6 @@ export default function ChatTab({
 
     let uploadedFileName = null;
 
-    if (!pendingFile && !hasDocuments) {
-      const replyText = GREETING_RE.test(trimmed)
-        ? "Hi! I'm ASTU Study Companion. Click the + button below to attach a lecture PDF, and I can answer questions, explain concepts, or build quizzes and summaries from your notes."
-        : "I don't have any lecture PDFs loaded yet. Click the + button below to attach your lecture notes, and I'll answer your question right away.";
-
-      setError("");
-      setQuestion("");
-      onUpdateMessages(chatId, (prev) => [
-        ...prev,
-        { role: "user", text: trimmed },
-      ]);
-
-      setLoading(true);
-      try {
-        await new Promise((resolve) => setTimeout(resolve, 550));
-        onUpdateMessages(chatId, (prev) => [
-          ...prev,
-          { role: "assistant", text: replyText, sources: [] },
-        ]);
-      } finally {
-        setLoading(false);
-      }
-      return;
-    }
-
     if (pendingFile) {
       const fileToUpload = pendingFile;
       setUploading(true);
@@ -169,7 +143,9 @@ export default function ChatTab({
           <p className="muted">
             {scope === "selected" && selectedDoc
               ? `Searching only: ${selectedDoc}`
-              : `Searching across all uploaded PDFs (${documentsCount})`}
+              : chatAvailable
+                ? `Searching across all uploaded PDFs (${documentsCount})`
+                : "Answering academic questions from general knowledge"}
           </p>
         </div>
 
@@ -211,7 +187,7 @@ export default function ChatTab({
               ? scope === "selected" && selectedDoc
                 ? `Ask anything from "${selectedDoc}"`
                 : "Ask a question across any of your uploaded lecture PDFs."
-              : "Click + below to attach a lecture PDF, add an optional caption, and press send."}
+              : "Ask any academic question. Upload a lecture PDF for answers from your own notes."}
           </div>
         )}
 
@@ -342,7 +318,7 @@ export default function ChatTab({
                 ? scope === "selected" && selectedDoc
                   ? `Ask about ${selectedDoc}...`
                   : "Ask across all uploaded lecture notes..."
-                : "Click + to attach a lecture PDF first..."
+                : "Ask an academic question..."
             }
             disabled={busy}
           />

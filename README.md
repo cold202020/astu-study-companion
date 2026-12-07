@@ -53,6 +53,7 @@ astu-study-companion/
 - Python 3.10+
 - Node.js 18+
 - A [Groq API key](https://console.groq.com/)
+- A Google AI API key for embeddings
 
 ### 1. Clone the repository
 
@@ -63,10 +64,11 @@ cd astu-study-companion
 
 ### 2. Configure environment variables
 
-Copy `.env.example` to `.env` in the project root and add your Groq API key:
+Copy `.env.example` to `.env` in the project root and add your Groq and Google AI API keys:
 
 ```env
 GROQ_API_KEY=your_groq_api_key_here
+GOOGLE_API_KEY=your_google_api_key_here
 ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
