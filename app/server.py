@@ -281,9 +281,13 @@ def chat_endpoint(
 
     if is_greeting(question):
         answer = (
-            "Hello! Your lecture notes are loaded. Ask me any question based on your uploaded PDFs."
+            "Hello! Welcome to ASTU Study Companion. I'm prepared specifically "
+            "for ASTU students and help using your uploaded lecture files only. "
+            "Feel free to ask any question from the PDFs you've uploaded."
             if uploaded_files
-            else "Hello! I'm ASTU Study Companion. Upload a lecture PDF using the + button, and I'll help you study strictly from your notes."
+            else "Hello! Welcome to ASTU Study Companion. I'm prepared specifically "
+            "for ASTU students and can only help you using your uploaded lecture "
+            "files. Upload a PDF using the + button whenever you're ready!"
         )
         return {
             "session_id": req.session_id,
@@ -296,7 +300,11 @@ def chat_endpoint(
         return {
             "session_id": req.session_id,
             "file_name": req.file_name,
-            "answer": "Please upload a lecture PDF first. I can only answer questions from your uploaded files.",
+            "answer": (
+                "I'm sorry, I can't answer that because I only assist ASTU students "
+                "using their uploaded lecture files. Please upload a lecture PDF with "
+                "the + button, and I'll be glad to help from your notes."
+            ),
             "sources": [],
         }
 
