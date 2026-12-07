@@ -149,6 +149,11 @@ app.add_middleware(
 )
 
 
+@app.get("/")
+def health_check():
+    return {"status": "ok"}
+
+
 class ChatRequest(BaseModel):
     question: str
     session_id: str = "default"

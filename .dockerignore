@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+.venv
+venv
+__pycache__
+*.pyc
+frontend
+node_modules
+workspaces
+data
+storage
+*.pdf
+.claude
+CLAUDE.md

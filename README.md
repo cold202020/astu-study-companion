@@ -1,3 +1,12 @@
+---
+title: ASTU Study Companion API
+emoji: 🎓
+colorFrom: green
+colorTo: gray
+sdk: docker
+app_port: 7860
+---
+
 # ASTU Study Companion
 
 A full-stack Retrieval-Augmented Generation (RAG) study assistant built for university students. Upload lecture PDFs to ask source-grounded questions, generate interactive multiple-choice quizzes, and create structured chapter summaries.
@@ -48,7 +57,7 @@ astu-study-companion/
 ### 1. Clone the repository
 
 ```bash
-git clone [https://github.com/cold202020/astu-study-companion.git](https://github.com/cold202020/astu-study-companion.git)
+git clone https://github.com/cold202020/astu-study-companion.git
 cd astu-study-companion
 ```
 
@@ -58,7 +67,7 @@ Copy `.env.example` to `.env` in the project root and add your Groq API key:
 
 ```env
 GROQ_API_KEY=your_groq_api_key_here
-ALLOWED_ORIGINS=http://localhost:5173,[http://127.0.0.1:5173](http://127.0.0.1:5173)
+ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
 ### 3. Run the FastAPI backend
@@ -92,10 +101,11 @@ Open `http://localhost:5173` in your browser. For production deployments, set `V
 
 ## API Overview
 
-All endpoints require an `X-Workspace-Id` header (generated automatically by the frontend).
+All application endpoints except `GET /` require an `X-Workspace-Id` header (generated automatically by the frontend).
 
 | Method | Endpoint | Purpose |
 |---|---|---|
+| `GET` | `/` | Health check |
 | `GET` | `/documents` | List PDFs in the current workspace |
 | `POST` | `/upload` | Upload a PDF and rebuild the workspace index |
 | `DELETE` | `/documents/{file_name}` | Delete a PDF and update the index |
