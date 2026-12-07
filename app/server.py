@@ -33,7 +33,11 @@ ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 
-WORKSPACES_ROOT = PROJECT_ROOT / "workspaces"
+WORKSPACES_ROOT = (
+    Path("/tmp/workspaces")
+    if os.getenv("VERCEL")
+    else PROJECT_ROOT / "workspaces"
+)
 WORKSPACE_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{8,64}$")
 MAX_CACHED_INDICES = 20  # Keep server RAM bounded
 
