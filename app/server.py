@@ -17,7 +17,6 @@ from app.rag_engine import (
     SummaryResult,
     configure_embedding_model,
     create_chat_engine,
-    create_general_chat_engine,
     generate_quiz,
     generate_summary,
     get_or_create_index,
@@ -135,6 +134,18 @@ NO_ANSWER_PATTERN = re.compile(
 )
 NO_SOURCES_MARKER = "[NO_SOURCES]"
 MIN_SOURCE_SCORE = 0.60  # BAAI/bge-small-en-v1.5 cosine similarity floor
+GREETINGS = {
+    "hi", "hello", "hey", "yo", "hola", "salam", "selam",
+    "good morning", "good afternoon", "good evening",
+    "hi there", "hello there", "hey there", "how are you",
+}
+
+
+def is_greeting(text: str) -> bool:
+    cleaned = re.sub(r"[^a-z\s]", "", text.lower()).strip()
+    return cleaned in GREETINGS
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     configure_embedding_model()
@@ -265,23 +276,48 @@ def chat_endpoint(
     if not question:
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
-    index = get_workspace_index(workspace_id)
+    pdf_dir, _ = get_workspace_dirs(workspace_id)
+    uploaded_files = list(pdf_dir.glob("*.pdf"))
+
+    if is_greeting(question):
+        answer = (
+            "Hello! Your lecture notes are loaded. Ask me any question based on your uploaded PDFs."
+            if uploaded_files
+            else "Hello! I'm ASTU Study Companion. Upload a lecture PDF using the + button, and I'll help you study strictly from your notes."
+        )
+        return {
+            "session_id": req.session_id,
+            "file_name": req.file_name,
+            "answer": answer,
+            "sources": [],
+        }
+
+    if not uploaded_files:
+        return {
+            "session_id": req.session_id,
+            "file_name": req.file_name,
+            "answer": "Please upload a lecture PDF first. I can only answer questions from your uploaded files.",
+            "sources": [],
+        }
 
     if req.file_name is not None:
-        pdf_dir, _ = get_workspace_dirs(workspace_id)
         require_workspace_pdf(pdf_dir, req.file_name)
+
+    index = get_workspace_index(workspace_id)
+    if index is None:
+        raise HTTPException(
+            status_code=400,
+            detail="No lecture PDFs indexed yet. Upload a PDF via /upload first.",
+        )
 
     session_key = (workspace_id, req.session_id, req.file_name)
     try:
         if session_key not in chat_sessions:
-            if index is None:
-                chat_sessions[session_key] = create_general_chat_engine()
-            else:
-                chat_sessions[session_key] = create_chat_engine(
-                    index,
-                    similarity_top_k=5 if req.file_name else 8,
-                    file_name=req.file_name,
-                )
+            chat_sessions[session_key] = create_chat_engine(
+                index,
+                similarity_top_k=5 if req.file_name else 8,
+                file_name=req.file_name,
+            )
 
         chat_engine = chat_sessions[session_key]
         response = chat_engine.chat(question)

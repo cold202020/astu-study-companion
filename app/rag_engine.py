@@ -13,7 +13,6 @@ from llama_index.core import (
     VectorStoreIndex,
     load_index_from_storage,
 )
-from llama_index.core.chat_engine import SimpleChatEngine
 from llama_index.core.llms import ChatMessage, MessageRole
 from llama_index.core.schema import BaseNode
 from llama_index.core.vector_stores import ExactMatchFilter, MetadataFilters
@@ -24,6 +23,15 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_EMBED_MODEL = "gemini-embedding-001"
 DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 REQUIRED_INDEX_FILES = ("docstore.json", "index_store.json")
+STRICT_PDF_SYSTEM_PROMPT = """
+You are ASTU Study Companion.
+You MUST answer ONLY using the provided context from the user's uploaded lecture PDFs.
+Rules:
+- Never use outside or general knowledge, even for academic topics.
+- Never mention or offer help with subjects that are not in the uploaded PDFs.
+- If the answer is not explicitly supported by the provided PDF context, reply ONLY with:
+  "I couldn't find that in your uploaded lecture PDFs. Please ask something covered in your uploaded files or upload the relevant lecture notes."
+""".strip()
 
 TModel = TypeVar("TModel", bound=BaseModel)
 
@@ -192,29 +200,12 @@ def create_chat_engine(
 ):
     """Create a multi-turn chat engine across all PDFs or scoped to one PDF."""
     llm = configure_llm(model_name=model_name)
-    system_prompt = ("- Tone: Always be polite, respectful, and encouraging like a helpful university tutor. "
-"Never reply with blunt phrases like 'don't know' or one-word answers.\n"
-"- Scope & Guardrails:\n"
-"  1. Greetings & thanks (e.g., 'hi', 'hello', 'thanks'): Reply warmly in one short sentence "
-"inviting the student to ask about their uploaded lecture notes, and append [NO_SOURCES] at the very end.\n"
-"  2. Out-of-scope / non-academic requests (e.g., sports, entertainment, personal chat, "
-"non-study topics): Politely decline in one friendly sentence explaining that you are ASTU Study "
-"Companion and only assist with academic topics from their uploaded lecture materials, then "
-"append [NO_SOURCES] at the very end.\n"
-"  3. Missing from uploaded notes: If the student asks an academic question that is not covered "
-"in the uploaded PDFs, politely explain that you couldn't find that topic in their current notes "
-"and suggest uploading the relevant lecture PDF or asking about a topic that is covered, then "
-"append [NO_SOURCES] at the very end.\n"
-"  4. Answered from uploaded notes: Give a clear, well-structured explanation grounded in the "
-"retrieved lecture notes. Do NOT append [NO_SOURCES] in this case.\n"
-"- Always respond in English unless the user writes a full academic message in another language "
-"or explicitly asks you to switch languages.\n" )
 
     engine_kwargs = {
         "chat_mode": "condense_plus_context",
         "llm": llm,
         "similarity_top_k": similarity_top_k,
-        "system_prompt": system_prompt,
+        "system_prompt": STRICT_PDF_SYSTEM_PROMPT,
     }
     if file_name:
         engine_kwargs["filters"] = MetadataFilters(
@@ -222,28 +213,6 @@ def create_chat_engine(
         )
 
     return index.as_chat_engine(**engine_kwargs)
-
-
-def create_general_chat_engine(
-    model_name: Optional[str] = None,
-) -> SimpleChatEngine:
-    """Create a session-aware academic chat engine that does not require PDFs."""
-    llm = configure_llm(model_name=model_name)
-    system_prompt = (
-        "You are ASTU Study Companion, a helpful university academic tutor. "
-        "Answer questions about academic subjects using general knowledge, even when "
-        "the student has not uploaded lecture PDFs. Stay strictly within academic "
-        "subjects and academic skills, such as mathematics, science, engineering, "
-        "history, languages, economics, computer science, research, and writing. "
-        "Briefly respond to greetings and invite an academic question. If a request "
-        "is clearly non-academic, politely decline and redirect the student to an "
-        "academic topic. Never claim an answer is based on uploaded materials or "
-        "invent citations. Be clear when you are uncertain."
-    )
-    return SimpleChatEngine.from_defaults(
-        llm=llm,
-        system_prompt=system_prompt,
-    )
 
 
 class QuizQuestion(BaseModel):

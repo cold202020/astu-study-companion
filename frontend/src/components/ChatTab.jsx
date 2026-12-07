@@ -145,7 +145,7 @@ export default function ChatTab({
               ? `Searching only: ${selectedDoc}`
               : chatAvailable
                 ? `Searching across all uploaded PDFs (${documentsCount})`
-                : "Answering academic questions from general knowledge"}
+                : "Upload a lecture PDF to start chatting"}
           </p>
         </div>
 
@@ -187,7 +187,7 @@ export default function ChatTab({
               ? scope === "selected" && selectedDoc
                 ? `Ask anything from "${selectedDoc}"`
                 : "Ask a question across any of your uploaded lecture PDFs."
-              : "Ask any academic question. Upload a lecture PDF for answers from your own notes."}
+              : "Upload a lecture PDF to start chatting."}
           </div>
         )}
 
@@ -318,7 +318,7 @@ export default function ChatTab({
                 ? scope === "selected" && selectedDoc
                   ? `Ask about ${selectedDoc}...`
                   : "Ask across all uploaded lecture notes..."
-                : "Ask an academic question..."
+                : "Upload a lecture PDF to start chatting..."
             }
             disabled={busy}
           />
