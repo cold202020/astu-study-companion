@@ -1,17 +1,10 @@
 import json
-import logging
 import os
 import re
 from pathlib import Path
 from typing import Callable, Literal, Optional, Sequence, TypeVar, Union
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
-
-# Keep Hugging Face / Transformers startup logs quiet in the terminal
-os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
-os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")
-os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
-logging.getLogger("huggingface_hub").setLevel(logging.ERROR)
 
 from dotenv import load_dotenv
 from llama_index.core import (
@@ -20,34 +13,43 @@ from llama_index.core import (
     VectorStoreIndex,
     load_index_from_storage,
 )
+from llama_index.core.chat_engine import SimpleChatEngine
 from llama_index.core.llms import ChatMessage, MessageRole
 from llama_index.core.schema import BaseNode
 from llama_index.core.vector_stores import ExactMatchFilter, MetadataFilters
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+from llama_index.embeddings.google_genai import GoogleGenAIEmbedding
 from llama_index.llms.groq import Groq
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_EMBED_MODEL = "BAAI/bge-small-en-v1.5"
+DEFAULT_EMBED_MODEL = "gemini-embedding-001"
 DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 REQUIRED_INDEX_FILES = ("docstore.json", "index_store.json")
 
 TModel = TypeVar("TModel", bound=BaseModel)
 
-_embed_model: Optional[HuggingFaceEmbedding] = None
+_embed_model: Optional[GoogleGenAIEmbedding] = None
 _llm_cache: dict[tuple[str, float, int, bool], Groq] = {}
 
 
 def configure_embedding_model(
     model_name: str = DEFAULT_EMBED_MODEL,
     verbose: bool = False,
-) -> HuggingFaceEmbedding:
-    """Load the local Hugging Face embedding model once and register it with LlamaIndex."""
+) -> GoogleGenAIEmbedding:
+    """Configure the Google embedding model once and register it with LlamaIndex."""
     global _embed_model
 
-    if _embed_model is not None and _embed_model.model_name == model_name:
-        return _embed_model
+    if _embed_model is None or _embed_model.model_name != model_name:
+        load_dotenv(PROJECT_ROOT / ".env")
+        api_key = os.getenv("GOOGLE_API_KEY")
+        if not api_key:
+            raise ValueError(
+                "GOOGLE_API_KEY not found. Add GOOGLE_API_KEY to your .env file or deployment secrets."
+            )
+        _embed_model = GoogleGenAIEmbedding(
+            model_name=model_name,
+            api_key=api_key,
+        )
 
-    _embed_model = HuggingFaceEmbedding(model_name=model_name)
     Settings.embed_model = _embed_model
     if verbose:
         print(f"Embedding model configured: {model_name}")
@@ -220,6 +222,28 @@ def create_chat_engine(
         )
 
     return index.as_chat_engine(**engine_kwargs)
+
+
+def create_general_chat_engine(
+    model_name: Optional[str] = None,
+) -> SimpleChatEngine:
+    """Create a session-aware academic chat engine that does not require PDFs."""
+    llm = configure_llm(model_name=model_name)
+    system_prompt = (
+        "You are ASTU Study Companion, a helpful university academic tutor. "
+        "Answer questions about academic subjects using general knowledge, even when "
+        "the student has not uploaded lecture PDFs. Stay strictly within academic "
+        "subjects and academic skills, such as mathematics, science, engineering, "
+        "history, languages, economics, computer science, research, and writing. "
+        "Briefly respond to greetings and invite an academic question. If a request "
+        "is clearly non-academic, politely decline and redirect the student to an "
+        "academic topic. Never claim an answer is based on uploaded materials or "
+        "invent citations. Be clear when you are uncertain."
+    )
+    return SimpleChatEngine.from_defaults(
+        llm=llm,
+        system_prompt=system_prompt,
+    )
 
 
 class QuizQuestion(BaseModel):

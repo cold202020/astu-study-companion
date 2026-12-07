@@ -7,6 +7,6 @@ rich>=13.7.0
 
 llama-index-core>=0.11.0
 llama-index-llms-groq>=0.2.0
-llama-index-embeddings-huggingface>=0.3.0
+llama-index-embeddings-google-genai>=0.7.0
 llama-index-readers-file>=0.2.0
 pypdf>=4.2.0
